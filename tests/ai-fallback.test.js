@@ -18,7 +18,6 @@ import { parseJsonContent } from "../supabase/functions/_shared/generate-plan.ts
 import { createGatewayServer, createOllamaHealth } from "../scripts/ollama-gateway.js";
 import { startAiWorker } from "../scripts/ai-worker.js";
 import { aiSourceLabel, createCloudFallback } from "../src/ai-source.js";
-import { jobDescription } from "../src/ai-jobs.js";
 
 const BASE = "https://ia.example.test/v1";
 const KEY = "test-only-gateway-key";
@@ -296,15 +295,10 @@ test("El cliente pide el respaldo una vez por minuto por solicitud y sólo con e
   assert.equal(requested.length, 4, "Con el PC de vuelta no llama a la nube");
 });
 
-test("La app muestra un indicador discreto del origen de la IA", () => {
+test("El chat conserva su indicador de origen", () => {
   assert.equal(aiSourceLabel("local"), "IA local");
   assert.equal(aiSourceLabel("cloud"), "IA en la nube (respaldo)");
   assert.equal(aiSourceLabel(undefined), "");
-  assert.match(jobDescription({ status: "queued", worker_online: false, plan_id: "free" }), /IA en la nube \(respaldo\)/);
-  assert.match(jobDescription({ status: "processing", provider: "cloud" }), /IA en la nube \(respaldo\) está preparando/);
-  assert.match(jobDescription({ status: "processing", provider: "local" }), /IA local está preparando/);
-  assert.match(jobDescription({ status: "completed", provider: "cloud" }), /Preparada con IA en la nube/);
-  assert.doesNotMatch(jobDescription({ status: "completed", provider: "local" }), /nube/);
 });
 
 test("Si GPT-6 Luna no está disponible, el chat devuelve el error tras una sola llamada", async () => {

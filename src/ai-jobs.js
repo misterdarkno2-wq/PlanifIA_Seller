@@ -26,21 +26,24 @@ export function jobDescription(job) {
         ? tr("Tiempo variable; aún no hay suficientes datos.", "Variable time; there isn't enough data yet.")
         : tr(`Espera aproximada: ${minutes} min. Puede cambiar.`, `Approximate wait: ${minutes} min. It may change.`);
     const plan = { free: tr("Gratis", "Free"), plus: "Plus", pro: "Pro" }[job.plan_id] || "";
-    return `${position}${job.worker_online ? estimate : tr("La IA local está desconectada; la IA en la nube (respaldo) preparará tu propuesta. Tu solicitud sigue guardada.", "The local AI is offline; the cloud AI (backup) will prepare your proposal. Your request is still saved.")} ${tr(`Prioridad según tu plan ${plan}, sin atención inmediata garantizada.`, `Priority based on your ${plan} plan, with no guaranteed immediate handling.`)}`;
+    return `${position}${job.worker_online ? estimate : tr("Tu solicitud sigue guardada.", "Your request is saved.")} ${tr(`Prioridad según tu plan ${plan}, sin atención inmediata garantizada.`, `Priority based on your ${plan} plan, with no guaranteed immediate handling.`)}`;
   }
   if (job.status === "processing")
     return job.cancel_requested
       ? tr("Cancelación solicitada. Esperamos a que el servicio confirme la interrupción; no se guardará la propuesta.", "Cancellation requested. We're waiting for the service to confirm it stopped; the proposal won't be saved.")
-      : job.provider === "cloud"
-        ? tr("La IA en la nube (respaldo) está preparando la propuesta. Puedes navegar o cerrar la página y recuperarla al volver.", "The cloud AI (backup) is preparing the proposal. You can browse or close the page and get it back when you return.")
-        : tr("La IA local está preparando la propuesta. Puedes navegar o cerrar la página y recuperarla al volver.", "The local AI is preparing the proposal. You can browse or close the page and get it back when you return.");
+      : tr("Estamos preparando tu propuesta. Puedes cerrar la página y revisarla cuando vuelvas.", "We're preparing your proposal. You can close the page and review it when you return.");
   if (job.status === "completed")
     return tr(
-      `Tu propuesta está lista para revisar. La meta no cambia hasta que la confirmes.${job.provider === "cloud" ? " Preparada con IA en la nube (respaldo)." : ""}`,
-      `Your proposal is ready to review. The goal doesn't change until you confirm it.${job.provider === "cloud" ? " Prepared with the cloud AI (backup)." : ""}`,
+      "Tu propuesta está lista para revisar. La meta no cambia hasta que la confirmes.",
+      "Your proposal is ready to review. The goal doesn't change until you confirm it.",
     );
   if (job.status === "cancelled")
     return tr("Solicitud cancelada. Tus metas se conservan.", "Request cancelled. Your goals are kept.");
+  if (/IA (?:local|de respaldo|en la nube)|GPU|Ollama|(?:local|cloud|backup) AI/i.test(job.error)) {
+    if (/solicitud sigue guardada/i.test(job.error))
+      return tr("Tu solicitud sigue guardada y se procesará cuando el servicio esté disponible.", "Your request is saved and will be processed when the service is available.");
+    return tr("No pudimos preparar tu propuesta. Inténtalo más tarde.", "We couldn't prepare your proposal. Please try again later.");
+  }
   return (
     serverText(job.error) ||
     tr("No pudimos preparar la propuesta. Puedes editar la meta manualmente.", "We couldn't prepare the proposal. You can edit the goal manually.")

@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createAiJobMonitor, jobDescription } from "../src/ai-jobs.js";
+import { lang, setLang } from "../src/i18n.js";
 const pause = () => new Promise((r) => setTimeout(r, 10));
 test("Reload recovery, cancellation and completion notifications use persisted jobs; network errors preserve last state", async (t) => {
   let status = "queued",
@@ -28,7 +29,7 @@ test("Reload recovery, cancellation and completion notifications use persisted j
   t.after(() => monitor.stop());
   monitor.start("account");
   await pause();
-  assert.match(jobDescription(monitor.jobs[0]), /desconectada/);
+  assert.match(jobDescription(monitor.jobs[0]), /Posición 1.*solicitud sigue guardada/);
   failed = true;
   await monitor.refresh();
   assert.equal(monitor.jobs[0].status, "queued");
@@ -106,4 +107,21 @@ test("Una lectura anterior a cancelar no revive un trabajo cuya cancelación ya 
 
   assert.equal(monitor.jobs[0].status, "cancelled",
     `una respuesta vieja no debe revertir una cancelación confirmada; observado: ${observed.join(" -> ")}`);
+});
+
+test("Los estados de las metas ocultan el origen de la IA en ambos idiomas", (t) => {
+  const previous = lang();
+  t.after(() => setLang(previous));
+  for (const language of ["es", "en"]) {
+    setLang(language);
+    for (const status of ["queued", "processing", "completed", "error"]) {
+      const job = { status, plan_id: "free", error: "La IA local rechazó la solicitud (HTTP 500)." };
+      for (const worker_online of [true, false]) {
+        const message = jobDescription({ ...job, worker_online, provider: "cloud" });
+        assert.ok(message);
+        assert.equal(message, jobDescription({ ...job, worker_online, provider: "local" }));
+        assert.doesNotMatch(message, /local|nube|respaldo|cloud|backup/i);
+      }
+    }
+  }
 });
